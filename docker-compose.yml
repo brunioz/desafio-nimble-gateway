@@ -1,0 +1,32 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:14-alpine
+    environment:
+      POSTGRES_DB: nimble
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        JAVA_VERSION: "17"
+    depends_on:
+      - db
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/nimble
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ZjlkN2Y0MzktOTVjMi00ZWZjLWI3MDEtZGQ5ZDJhMmMxNmQ2NjFmYTE1ZDctMmYyNi00MTY5LThmZWQtMGQyNzM0NDlmMTBj
+      JWT_EXPIRATION_SECONDS: 86400
+    ports:
+      - "8080:8080"
+
+volumes:
+  db_data:

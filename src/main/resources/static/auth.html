@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autenticação - Nimble Gateway</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f6f8fa; }
+    header { background: #1f2937; color: #fff; padding: 16px 20px; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { padding: 20px; max-width: 720px; margin: 0 auto; }
+    section { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    h2 { margin-top: 0; font-size: 18px; color: #111827; }
+    form { display: grid; gap: 8px; }
+    label { font-size: 13px; color: #374151; }
+    input, button { padding: 8px; font-size: 14px; }
+    input { border: 1px solid #d1d5db; border-radius: 6px; }
+    button { background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .muted { color: #6b7280; font-size: 12px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Autenticação</h1>
+    <div class="muted">Cadastre-se ou faça login para acessar as operações</div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Cadastro</h2>
+      <form id="form-register">
+        <label>Nome <input name="name" placeholder="Fulano" required /></label>
+        <label>CPF <input name="cpf" placeholder="529.982.247-25" required /></label>
+        <label>Email <input type="email" name="email" placeholder="fulano@example.com" required /></label>
+        <label>Senha <input type="password" name="password" required /></label>
+        <button type="submit">Registrar</button>
+      </form>
+      <div id="register-msg" class="muted" style="margin-top:8px"></div>
+    </section>
+
+    <section>
+      <h2>Login</h2>
+      <form id="form-login">
+        <label>CPF ou Email <input name="cpfOrEmail" placeholder="529.982.247-25" required /></label>
+        <label>Senha <input type="password" name="password" required /></label>
+        <button type="submit">Entrar</button>
+      </form>
+      <div id="login-msg" class="muted" style="margin-top:8px"></div>
+    </section>
+
+    <div class="muted">Após autenticar, você será redirecionado para a página principal.</div>
+  </main>
+
+  <script>
+    const apiBase = '';
+
+    async function apiFetch(path, { method = 'GET', body } = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      const res = await fetch(`${apiBase}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const raw = await res.text();
+      let data;
+      try { data = JSON.parse(raw); } catch (e) { data = raw; }
+      if (!res.ok) {
+        const baseMsg = (
+          (data && (data.message || data.error)) ||
+          (typeof data === 'string' ? data : null) ||
+          ''
+        );
+        const detailsMsg = (data && Array.isArray(data.details) && data.details.length > 0)
+          ? data.details.join('; ')
+          : '';
+        const message = detailsMsg
+          ? (baseMsg ? `${baseMsg}: ${detailsMsg}` : detailsMsg)
+          : (baseMsg || 'Erro');
+        throw new Error(message);
+      }
+      return data;
+    }
+
+    document.getElementById('form-register').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = {
+        name: fd.get('name'),
+        cpf: fd.get('cpf'),
+        email: fd.get('email'),
+        password: fd.get('password')
+      };
+      const out = document.getElementById('register-msg');
+      try {
+        const resp = await apiFetch('/api/users/register', { method: 'POST', body: req });
+        localStorage.setItem('nimble_auth', JSON.stringify(resp));
+        out.textContent = 'Cadastro realizado! Redirecionando...';
+        setTimeout(() => window.location.href = '/', 500);
+      } catch (err) { out.textContent = 'Falha no cadastro: ' + err.message; }
+    });
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = { cpfOrEmail: fd.get('cpfOrEmail'), password: fd.get('password') };
+      const out = document.getElementById('login-msg');
+      try {
+        const resp = await apiFetch('/api/auth/login', { method: 'POST', body: req });
+        localStorage.setItem('nimble_auth', JSON.stringify(resp));
+        out.textContent = 'Login realizado! Redirecionando...';
+        setTimeout(() => window.location.href = '/', 500);
+      } catch (err) { out.textContent = 'Falha no login: ' + err.message; }
+    });
+
+    // Se já está autenticado, vá direto ao index
+    try {
+      const saved = localStorage.getItem('nimble_auth');
+      if (saved) {
+        window.location.href = '/';
+      }
+    } catch(_) {}
+  </script>
+</body>
+</html>

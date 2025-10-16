@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nimble Gateway - Demo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f6f8fa; }
+    header { background: #1f2937; color: #fff; padding: 16px 20px; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    section { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+    h2 { margin-top: 0; font-size: 18px; color: #111827; }
+    form { display: grid; gap: 8px; }
+    label { font-size: 13px; color: #374151; }
+    input, select, button, textarea { padding: 8px; font-size: 14px; }
+    input, select, textarea { border: 1px solid #d1d5db; border-radius: 6px; }
+    button { background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .muted { color: #6b7280; font-size: 12px; }
+    .token { word-break: break-all; }
+    .list { max-height: 220px; overflow: auto; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; background: #fafafa; }
+    .item { padding: 6px; border-bottom: 1px dashed #e5e7eb; }
+    .item:last-child { border-bottom: none; }
+    footer { padding: 12px 20px; font-size: 12px; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nimble Gateway - Front simples</h1>
+    <div class="muted">Login e operações de depósito e cobranças</div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Autenticação</h2>
+      <form id="form-register">
+        <strong>Cadastro</strong>
+        <label>Nome <input name="name" placeholder="Fulano" required /></label>
+        <label>CPF <input name="cpf" placeholder="529.982.247-25" required /></label>
+        <label>Email <input type="email" name="email" placeholder="fulano@example.com" required /></label>
+        <label>Senha <input type="password" name="password" required /></label>
+        <button type="submit">Registrar</button>
+      </form>
+      <hr />
+      <form id="form-login">
+        <strong>Login</strong>
+        <label>CPF ou Email <input name="cpfOrEmail" placeholder="529.982.247-25" required /></label>
+        <label>Senha <input type="password" name="password" required /></label>
+        <button type="submit">Entrar</button>
+      </form>
+      <div id="auth-status" class="muted" style="margin-top:10px"></div>
+      <div id="token" class="token muted"></div>
+    </section>
+
+    <section>
+      <h2>Depósito</h2>
+      <form id="form-deposit">
+        <label>Valor <input type="number" step="0.01" name="amount" placeholder="100.00" required /></label>
+        <button type="submit">Depositar</button>
+      </form>
+      <div id="deposit-result" class="muted"></div>
+    </section>
+
+    <section>
+      <h2>Criar Cobrança</h2>
+      <form id="form-charge">
+        <label>CPF do destinatário <input name="recipientCpf" placeholder="529.982.247-25" required /></label>
+        <div class="row">
+          <label>Valor <input type="number" step="0.01" name="amount" placeholder="50.00" required /></label>
+          <label>Descrição <input name="description" placeholder="Serviço" /></label>
+        </div>
+        <button type="submit">Criar cobrança</button>
+      </form>
+      <div id="charge-result" class="muted"></div>
+    </section>
+
+    <section>
+      <h2>Listar Cobranças</h2>
+      <div class="row">
+        <div>
+          <strong>Enviadas</strong>
+          <div class="row">
+            <label>Status
+              <select id="sent-status">
+                <option value="PENDING">PENDING</option>
+                <option value="PAID">PAID</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </label>
+            <button id="btn-list-sent">Listar</button>
+          </div>
+          <div id="list-sent" class="list"></div>
+        </div>
+        <div>
+          <strong>Recebidas</strong>
+          <div class="row">
+            <label>Status
+              <select id="recv-status">
+                <option value="PENDING">PENDING</option>
+                <option value="PAID">PAID</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </label>
+            <button id="btn-list-recv">Listar</button>
+          </div>
+          <div id="list-recv" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Pagar / Cancelar Cobrança</h2>
+      <form id="form-pay">
+        <label>ID da cobrança <input name="id" placeholder="UUID" required /></label>
+        <label>Método
+          <select name="method" required>
+            <option value="BALANCE">BALANCE</option>
+            <option value="CREDIT_CARD">CREDIT_CARD</option>
+          </select>
+        </label>
+        <div id="card-fields" style="display:none">
+          <div class="row">
+            <label>Número do cartão
+              <input name="cardNumber" placeholder="4111 1111 1111 1111" inputmode="numeric"
+                     minlength="12" maxlength="19" pattern="\d{12,19}" />
+            </label>
+            <label>Expiração
+              <input name="cardExp" placeholder="MM/YY" maxlength="5"
+                     pattern="^(0[1-9]|1[0-2])\/[0-9]{2}$" />
+            </label>
+            <label>CVV
+              <input name="cardCvv" placeholder="123" inputmode="numeric"
+                     minlength="3" maxlength="4" pattern="\d{3,4}" />
+            </label>
+          </div>
+        </div>
+        <button type="submit">Pagar</button>
+      </form>
+      <form id="form-cancel" style="margin-top:10px">
+        <label>ID da cobrança <input name="id" placeholder="UUID" required /></label>
+        <button type="submit">Cancelar</button>
+      </form>
+      <div id="pay-cancel-result" class="muted"></div>
+    </section>
+  </main>
+
+  <footer>
+    Dica: use dois usuários (dois CPFs válidos) e faça cobranças entre eles.
+  </footer>
+
+  <script>
+    const apiBase = '';
+    let auth = { token: null, userId: null, name: null, cpf: null, email: null, balance: null };
+
+    function setAuth(resp) {
+      auth = resp || {};
+      const statusEl = document.getElementById('auth-status');
+      const tokenEl = document.getElementById('token');
+      if (auth && auth.token) {
+        statusEl.textContent = `Logado como ${auth.name} (CPF ${auth.cpf}) | Saldo: R$ ${auth.balance}`;
+        tokenEl.textContent = `Bearer: ${auth.token}`;
+      } else {
+        statusEl.textContent = 'Não autenticado';
+        tokenEl.textContent = '';
+      }
+    }
+
+    async function apiFetch(path, { method = 'GET', body } = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (auth.token) headers['Authorization'] = `Bearer ${auth.token}`;
+      const res = await fetch(`${apiBase}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const raw = await res.text();
+      let data;
+      try { data = JSON.parse(raw); } catch (e) { data = raw; }
+      if (!res.ok) {
+        const baseMsg = (
+          (data && (data.message || data.error)) ||
+          (typeof data === 'string' ? data : null) ||
+          ''
+        );
+        const detailsMsg = (data && Array.isArray(data.details) && data.details.length > 0)
+          ? data.details.join('; ')
+          : '';
+        const message = detailsMsg
+          ? (baseMsg ? `${baseMsg}: ${detailsMsg}` : detailsMsg)
+          : (baseMsg || 'Erro');
+        throw new Error(message);
+      }
+      return data;
+    }
+
+    // Cadastro
+    document.getElementById('form-register').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = {
+        name: fd.get('name'),
+        cpf: fd.get('cpf'),
+        email: fd.get('email'),
+        password: fd.get('password')
+      };
+      try {
+        const resp = await apiFetch('/api/users/register', { method: 'POST', body: req });
+        setAuth(resp);
+        alert('Cadastro realizado com sucesso!');
+      } catch (err) { alert('Falha no cadastro: ' + err.message); }
+    });
+
+    // Login
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = { cpfOrEmail: fd.get('cpfOrEmail'), password: fd.get('password') };
+      try {
+        const resp = await apiFetch('/api/auth/login', { method: 'POST', body: req });
+        setAuth(resp);
+        alert('Login realizado!');
+      } catch (err) { alert('Falha no login: ' + err.message); }
+    });
+
+    // Depósito
+    document.getElementById('form-deposit').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = { amount: parseFloat(fd.get('amount')) };
+      const out = document.getElementById('deposit-result');
+      try {
+        const resp = await apiFetch('/api/users/deposit', { method: 'POST', body: req });
+        out.textContent = `Saldo atualizado: R$ ${resp.balance}`;
+        auth.balance = resp.balance;
+        setAuth(auth);
+      } catch (err) { out.textContent = 'Erro no depósito: ' + err.message; }
+    });
+
+    // Criar cobrança
+    document.getElementById('form-charge').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = {
+        recipientCpf: fd.get('recipientCpf'),
+        amount: parseFloat(fd.get('amount')),
+        description: fd.get('description') || null
+      };
+      const out = document.getElementById('charge-result');
+      try {
+        const resp = await apiFetch('/api/charges', { method: 'POST', body: req });
+        out.textContent = `Cobrança criada: ID ${resp.id} | Valor R$ ${resp.amount} | Status ${resp.status}`;
+      } catch (err) { out.textContent = 'Erro ao criar cobrança: ' + err.message; }
+    });
+
+    function renderList(containerId, items) {
+      const el = document.getElementById(containerId);
+      if (!items || items.length === 0) { el.innerHTML = '<div class="muted">Vazio</div>'; return; }
+      el.innerHTML = items.map(c => `
+        <div class="item">
+          <div><strong>ID:</strong> ${c.id}</div>
+          <div><strong>Valor:</strong> R$ ${c.amount} | <strong>Status:</strong> ${c.status}</div>
+          <div><strong>Originador:</strong> ${c.originatorId} | <strong>Destinatário:</strong> ${c.recipientId}</div>
+          <div><strong>Método:</strong> ${c.paymentMethod || '-'} | <strong>Pago em:</strong> ${c.paidAt || '-'}</div>
+        </div>`).join('');
+    }
+
+    document.getElementById('btn-list-sent').addEventListener('click', async () => {
+      const status = document.getElementById('sent-status').value;
+      try {
+        const list = await apiFetch(`/api/charges/sent?status=${encodeURIComponent(status)}`);
+        renderList('list-sent', list);
+      } catch (err) { alert('Erro ao listar enviadas: ' + err.message); }
+    });
+
+    document.getElementById('btn-list-recv').addEventListener('click', async () => {
+      const status = document.getElementById('recv-status').value;
+      try {
+        const list = await apiFetch(`/api/charges/received?status=${encodeURIComponent(status)}`);
+        renderList('list-recv', list);
+      } catch (err) { alert('Erro ao listar recebidas: ' + err.message); }
+    });
+
+    // Pagar
+    document.getElementById('form-pay').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      // Validações HTML (required/pattern/minlength/maxlength)
+      if (!e.target.reportValidity()) {
+        return;
+      }
+      const fd = new FormData(e.target);
+      const id = fd.get('id');
+      const method = fd.get('method');
+      const req = { method };
+      if (method === 'CREDIT_CARD') {
+        const onlyDigits = (str) => (str || '').replace(/\D+/g, '');
+        req.card = {
+          number: onlyDigits(fd.get('cardNumber')).slice(0, 19),
+          expiration: fd.get('cardExp'),
+          cvv: onlyDigits(fd.get('cardCvv')).slice(0, 4)
+        };
+      }
+      const out = document.getElementById('pay-cancel-result');
+      try {
+        const resp = await apiFetch(`/api/charges/${encodeURIComponent(id)}/pay`, { method: 'POST', body: req });
+        out.textContent = `Pago: ID ${resp.id} | Status ${resp.status} | Método ${resp.paymentMethod}`;
+        // Atualiza saldo exibido após pagamento
+        try {
+          const me = await apiFetch('/api/users/me');
+          auth = { ...auth, ...me };
+          setAuth(auth);
+        } catch (e2) { /* ignora erro de atualização */ }
+      } catch (err) { out.textContent = 'Erro ao pagar: ' + err.message; }
+    });
+
+    // Mostrar/ocultar campos de cartão conforme método
+    (function setupCardFields() {
+      const payForm = document.getElementById('form-pay');
+      const methodSel = payForm.querySelector('select[name="method"]');
+      const cardFields = document.getElementById('card-fields');
+      const cardNumber = payForm.querySelector('input[name="cardNumber"]');
+      const cardExp = payForm.querySelector('input[name="cardExp"]');
+      const cardCvv = payForm.querySelector('input[name="cardCvv"]');
+      const onlyDigits = (str) => (str || '').replace(/\D+/g, '');
+      function updateCardFields() {
+        const isCard = methodSel.value === 'CREDIT_CARD';
+        cardFields.style.display = isCard ? 'block' : 'none';
+        cardNumber.required = isCard;
+        cardExp.required = isCard;
+        cardCvv.required = isCard;
+      }
+      methodSel.addEventListener('change', updateCardFields);
+      // Máscara e limpeza: número do cartão
+      cardNumber.addEventListener('input', () => {
+        const digits = onlyDigits(cardNumber.value).slice(0, 19);
+        cardNumber.value = digits;
+      });
+      // Máscara de expiração MM/YY com autoinserção de '/'
+      cardExp.addEventListener('input', () => {
+        const digits = onlyDigits(cardExp.value).slice(0, 4);
+        let formatted = '';
+        if (digits.length <= 1) {
+          formatted = digits;
+        } else if (digits.length === 2) {
+          formatted = digits + '/';
+        } else {
+          formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+        }
+        cardExp.value = formatted;
+      });
+      // Limpeza do CVV (somente dígitos)
+      cardCvv.addEventListener('input', () => {
+        cardCvv.value = onlyDigits(cardCvv.value).slice(0, 4);
+      });
+      updateCardFields();
+    })();
+
+    // Cancelar
+    document.getElementById('form-cancel').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const id = fd.get('id');
+      const out = document.getElementById('pay-cancel-result');
+      try {
+        const resp = await apiFetch(`/api/charges/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+        out.textContent = `Cancelado: ID ${resp.id} | Status ${resp.status}`;
+        // Atualiza saldo exibido após cancelamento
+        try {
+          const me = await apiFetch('/api/users/me');
+          auth = { ...auth, ...me };
+          setAuth(auth);
+        } catch (e2) { /* ignora erro de atualização */ }
+      } catch (err) { out.textContent = 'Erro ao cancelar: ' + err.message; }
+    });
+
+    // Carregar autenticação do localStorage ou redirecionar para login
+    try {
+      const saved = localStorage.getItem('nimble_auth');
+      if (saved) {
+        setAuth(JSON.parse(saved));
+      } else {
+        setAuth(null);
+        window.location.href = '/auth.html';
+      }
+    } catch (e) {
+      setAuth(null);
+      window.location.href = '/auth.html';
+    }
+  </script>
+</body>
+</html>

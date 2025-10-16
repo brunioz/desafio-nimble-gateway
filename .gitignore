@@ -1,0 +1,42 @@
+## Java & Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+## Compiled classes
+*.class
+
+## Logs
+*.log
+logs/
+log/
+
+## IDE settings
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+out/
+
+## OS files
+.DS_Store
+Thumbs.db
+
+## Editor backups
+*.swp
+*.swo
+*.tmp
+*.bak
+
+## Coverage
+coverage/
+*.lcov
+
+## Spring Boot
+spring.log

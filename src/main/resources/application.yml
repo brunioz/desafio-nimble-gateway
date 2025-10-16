@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: desafio-nimble
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/nimble}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc.lob.non_contextual_creation: true
+    show-sql: false
+
+server:
+  port: ${PORT:8080}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:ZjlkN2Y0MzktOTVjMi00ZWZjLWI3MDEtZGQ5ZDJhMmMxNmQ2NjFmYTE1ZDctMmYyNi00MTY5LThmZWQtMGQyNzM0NDlmMTBj}
+    expiration: ${JWT_EXPIRATION_SECONDS:86400}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+
+authorizer:
+  url: ${AUTHORIZER_URL:https://zsy6tx7aql.execute-api.saeast-1.amazonaws.com/authorizer}
+  alwaysAllow: ${AUTHORIZE_ALWAYS_ALLOW:true}
