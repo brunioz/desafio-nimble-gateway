@@ -93,3 +93,4 @@ Cobranças (necessita `Authorization: Bearer <token>`)
   ## Observação importante 
   - Porque não foi feito gitflow ou até mesmo um versionamento por etapas? 
     R: Como eu tinha uma estrutura que fiz de outro desafio a um tempo atrás, já tinha algumas configurações criadas e alterei algumas coisas e implementei outras, então achei num modo geral que não seria necessário um gitflow, em visto que o desafio é bem simples e não tem muitas etapas.
+  - Caso queira testar a aplicação no front, só utilizar o localhost 8080 padrão.
